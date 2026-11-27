@@ -1,65 +1,51 @@
 let highestZ = 0;
 
 class Paper {
-
     holdingPaper = false;
-    PrevMouseX = 0;
-    PrevMouseY = 0;
+    pointerId = null;
+    prevPointerX = 0;
+    prevPointerY = 0;
+    currentPaperX = 0;
+    currentPaperY = 0;
 
-    mouseX=0;
-    mouseY=0;
+    init(paper) {
+        paper.addEventListener("pointerdown", (e) => {
+            if (e.button !== 0) return;
 
-    velocityX=0;
-    velocityY=0;
-
-    currentPaperX=0;
-    currentPaperY=0;
-
-    init(paper){
-        paper.addEventListener("pointerdown",(e)=>{
             this.holdingPaper = true;
-            paper.style.zIndex = highestZ;
-            highestZ+=1;
+            this.pointerId = e.pointerId;
+            this.prevPointerX = e.clientX;
+            this.prevPointerY = e.clientY;
+            paper.style.zIndex = highestZ++;
+            paper.setPointerCapture(e.pointerId);
+        });
 
-            if(e.button === 0){
-                this.prevMouseX = this.mouseX;
-                this.prevMouseY = this.mouseY;
+        paper.addEventListener("pointermove", (e) => {
+            if (!this.holdingPaper || e.pointerId !== this.pointerId) return;
 
-                console.log(this.prevMouseX);
-                console.log(this.prevMouseY);
-            }
-        })
+            this.currentPaperX += e.clientX - this.prevPointerX;
+            this.currentPaperY += e.clientY - this.prevPointerY;
+            this.prevPointerX = e.clientX;
+            this.prevPointerY = e.clientY;
 
-        document.addEventListener('pointermove',(e)=>{
-            this.mouseX = e.clientX;
-            this.mouseY = e.clientY;
+            paper.style.transform = `translate(${this.currentPaperX}px, ${this.currentPaperY}px) rotate(-5deg)`;
+        });
 
+        const stopDragging = (e) => {
+            if (e.pointerId !== this.pointerId) return;
+            this.holdingPaper = false;
+            this.pointerId = null;
+        };
 
-            this.velocityX = this.mouseX - this.prevMouseX;
-            this.velocityY = this.mouseY - this.prevMouseY;
-
-
-            if(this.holdingPaper){
-                this.currentPaperX += this.velocityX;
-                this.currentPaperY += this.velocityY;
-
-                this.prevMouseX = this.mouseX;
-                this.prevMouseY = this.mouseY;
-
-                paper.style.transform = `translateX(${this.currentPaperX}px) translateY(${this.currentPaperY}px)`
-            }
-    })
-
-            document.addEventListener('pointerup',(e)=>{
-                console.log('Mouse is released');
-                this.holdingPaper = false;
-            })
+        paper.addEventListener("pointerup", stopDragging);
+        paper.addEventListener("pointercancel", stopDragging);
+        paper.addEventListener("lostpointercapture", stopDragging);
     }
 }
 
-const papers=Array.from(document.querySelectorAll(".paper"))
+const papers = Array.from(document.querySelectorAll(".paper"));
 
-papers.forEach(paper=>{
+papers.forEach((paper) => {
     const p = new Paper();
     p.init(paper);
-})
+});
